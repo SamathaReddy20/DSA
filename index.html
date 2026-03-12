@@ -22,7 +22,7 @@ backdrop-filter:blur(15px);
 background:rgba(255,255,255,0.08);
 padding:20px;
 border-radius:15px;
-box-shadow:0 0 20px rgba(0,255,255,0.3);
+box-shadow:0 0 20px rgba(0,255,255,0.2);
 }
 
 button,input{
@@ -33,7 +33,7 @@ border-radius:8px;
 }
 
 button{
-background:#00eaff;
+background:#00cfcf;
 cursor:pointer;
 }
 
@@ -53,8 +53,15 @@ height:100vh;
 }
 
 .node circle{
-fill:#0ff;
-filter:drop-shadow(0 0 10px cyan);
+fill:#008b8b;   /* darker node color */
+filter:drop-shadow(0 0 3px #00ffff);  /* reduced glow */
+transition:0.3s;
+}
+
+/* glow on hover */
+.node circle:hover{
+filter:drop-shadow(0 0 8px #00ffff);
+fill:#00b3b3;
 }
 
 .node text{
@@ -256,7 +263,6 @@ if(!root)return
 
 let width=window.innerWidth
 
-// tree starts lower
 position(root,width/2,180,width/4)
 
 drawEdges(root)
