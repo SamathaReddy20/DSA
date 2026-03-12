@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AVL Tree Visualizer</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Segoe UI,sans-serif;
+background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+color:white;
+overflow:hidden;
+}
+
+#ui{
+position:fixed;
+top:20px;
+left:20px;
+backdrop-filter:blur(15px);
+background:rgba(255,255,255,0.08);
+padding:20px;
+border-radius:15px;
+box-shadow:0 0 20px rgba(0,255,255,0.3);
+}
+
+button,input{
+margin:5px;
+padding:8px 10px;
+border:none;
+border-radius:8px;
+}
+
+button{
+background:#00eaff;
+cursor:pointer;
+}
+
+#explain{
+position:fixed;
+bottom:20px;
+left:20px;
+width:300px;
+background:rgba(0,0,0,0.4);
+padding:15px;
+border-radius:10px;
+}
+
+svg{
+width:100vw;
+height:100vh;
+}
+
+.node circle{
+fill:#0ff;
+filter:drop-shadow(0 0 10px cyan);
+}
+
+.node text{
+fill:white;
+font-weight:bold;
+}
+
+.edge{
+stroke:white;
+stroke-width:2;
+}
+
+.bfBalanced{
+fill:#00ff88;
+}
+
+.bfUnbalanced{
+fill:#ff4444;
+}
+
+.rotationLabel{
+position:fixed;
+top:50px;
+right:50px;
+font-size:40px;
+color:#00eaff;
+opacity:0;
+transition:0.5s;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="ui">
+
+<input id="valueInput" placeholder="value">
+<button onclick="insert()">Insert</button>
+<button onclick="resetTree()">Reset</button>
+<button onclick="randomTree()">Random</button>
+
+</div>
+
+<div id="explain">
+AVL Tree Visualizer Ready
+</div>
+
+<div class="rotationLabel" id="rotation"></div>
+
+<svg id="canvas"></svg>
+
+<script>
+
+class Node{
+constructor(value){
+this.value=value
+this.left=null
+this.right=null
+this.height=1
+this.x=0
+this.y=0
+}
+}
+
+let root=null
+let svg=document.getElementById("canvas")
+let explain=document.getElementById("explain")
+
+function height(n){
+return n?n.height:0
+}
+
+function balance(n){
+return n?height(n.left)-height(n.right):0
+}
+
+function updateHeight(n){
+n.height=1+Math.max(height(n.left),height(n.right))
+}
+
+function rotateRight(y){
+
+showRotation("LL Rotation")
+
+let x=y.left
+let t2=x.right
+
+x.right=y
+y.left=t2
+
+updateHeight(y)
+updateHeight(x)
+
+return x
+}
+
+function rotateLeft(x){
+
+showRotation("RR Rotation")
+
+let y=x.right
+let t2=y.left
+
+y.left=x
+x.right=t2
+
+updateHeight(x)
+updateHeight(y)
+
+return y
+}
+
+function insertNode(node,value){
+
+if(!node){
+explain.innerText="Inserted node "+value
+return new Node(value)
+}
+
+if(value < node.value){
+node.left=insertNode(node.left,value)
+}
+else{
+node.right=insertNode(node.right,value)
+}
+
+updateHeight(node)
+
+let bf=balance(node)
+
+if(bf>1 && value < node.left.value)
+return rotateRight(node)
+
+if(bf<-1 && value > node.right.value)
+return rotateLeft(node)
+
+if(bf>1 && value > node.left.value){
+showRotation("LR Rotation")
+node.left=rotateLeft(node.left)
+return rotateRight(node)
+}
+
+if(bf<-1 && value < node.right.value){
+showRotation("RL Rotation")
+node.right=rotateRight(node.right)
+return rotateLeft(node)
+}
+
+return node
+}
+
+function insert(){
+
+let val=parseInt(document.getElementById("valueInput").value)
+
+if(isNaN(val)) return
+
+root=insertNode(root,val)
+
+draw()
+}
+
+function resetTree(){
+root=null
+draw()
+}
+
+function randomTree(){
+
+resetTree()
+
+for(let i=0;i<8;i++){
+let v=Math.floor(Math.random()*100)
+root=insertNode(root,v)
+}
+
+draw()
+}
+
+function showRotation(text){
+
+let r=document.getElementById("rotation")
+
+r.innerText=text
+r.style.opacity=1
+
+setTimeout(()=>{
+r.style.opacity=0
+},1200)
+
+}
+
+function draw(){
+
+svg.innerHTML=""
+
+if(!root)return
+
+let width=window.innerWidth
+
+// tree starts lower
+position(root,width/2,180,width/4)
+
+drawEdges(root)
+drawNodes(root)
+
+}
+
+function position(node,x,y,offset){
+
+if(!node)return
+
+node.x=x
+node.y=y
+
+position(node.left,x-offset,y+100,offset/1.7)
+position(node.right,x+offset,y+100,offset/1.7)
+
+}
+
+function drawEdges(node){
+
+if(!node)return
+
+if(node.left){
+line(node.x,node.y,node.left.x,node.left.y)
+drawEdges(node.left)
+}
+
+if(node.right){
+line(node.x,node.y,node.right.x,node.right.y)
+drawEdges(node.right)
+}
+
+}
+
+function line(x1,y1,x2,y2){
+
+let l=document.createElementNS("http://www.w3.org/2000/svg","line")
+
+l.setAttribute("x1",x1)
+l.setAttribute("y1",y1)
+l.setAttribute("x2",x2)
+l.setAttribute("y2",y2)
+l.setAttribute("class","edge")
+
+svg.appendChild(l)
+}
+
+function drawNodes(node){
+
+if(!node)return
+
+let g=document.createElementNS("http://www.w3.org/2000/svg","g")
+
+g.setAttribute("class","node")
+
+let circle=document.createElementNS("http://www.w3.org/2000/svg","circle")
+
+circle.setAttribute("cx",node.x)
+circle.setAttribute("cy",node.y)
+circle.setAttribute("r",24)
+
+let valueText=document.createElementNS("http://www.w3.org/2000/svg","text")
+
+valueText.setAttribute("x",node.x)
+valueText.setAttribute("y",node.y+5)
+valueText.setAttribute("text-anchor","middle")
+
+valueText.textContent=node.value
+
+let bf=balance(node)
+
+let bfText=document.createElementNS("http://www.w3.org/2000/svg","text")
+
+bfText.setAttribute("x",node.x)
+bfText.setAttribute("y",node.y+35)
+bfText.setAttribute("text-anchor","middle")
+bfText.setAttribute("font-size","12")
+
+bfText.textContent="BF:"+bf
+
+if(Math.abs(bf)<=1)
+bfText.setAttribute("class","bfBalanced")
+else
+bfText.setAttribute("class","bfUnbalanced")
+
+g.appendChild(circle)
+g.appendChild(valueText)
+g.appendChild(bfText)
+
+g.addEventListener("mouseover",()=>{
+explain.innerText=
+"Value: "+node.value+
+" | Height: "+node.height+
+" | Balance: "+balance(node)
+})
+
+svg.appendChild(g)
+
+drawNodes(node.left)
+drawNodes(node.right)
+
+}
+
+</script>
+
+</body>
+</html>
